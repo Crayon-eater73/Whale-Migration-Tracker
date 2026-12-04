@@ -3,13 +3,9 @@ CREATE DATABASE IF NOT EXISTS whale_tracker;
 USE whale_tracker;
 
 -- so I can run it mutiple times and not comment it out cause its annoying
-DROP TABLE IF EXISTS sightings;
-DROP TABLE IF EXISTS whales;
-DROP TABLE IF EXISTS locations;
-DROP TABLE IF EXISTS species_name;
 
 -- species
-CREATE TABLE species_name (
+CREATE TABLE IF NOT EXISTS species_name (
     species_name VARCHAR(100) PRIMARY KEY,
     threat_level VARCHAR(50) NOT NULL
 );
@@ -26,10 +22,12 @@ VALUES
 ('Cuviers beaked whale (Ziphius cavirostris)', 'Least Concern'),
 ('Beluga whale (Delphinapterus leucas)', 'Least Concern'),
 ('Orca / Killer whale (Orcinus orca)', 'Varies by population'),
-('Southern right whale', 'Least Concern');
+('Southern right whale', 'Least Concern')
+ON DUPLICATE KEY UPDATE
+    threat_level = VALUES(threat_level);
 
 -- locations
-CREATE TABLE locations (
+CREATE TABLE IF NOT EXISTS locations (
     location VARCHAR(50) PRIMARY KEY,
     region VARCHAR(100) NOT NULL
 );
@@ -45,10 +43,12 @@ VALUES
 ('Faial Island', 'Mid-Atlantic Ridge / Azores'),
 ('Tadoussac', 'St. Lawrence Estuary, Canada'),
 ('Tarifa', 'Strait of Gibraltar / NE Atlantic'),
-('Peninsula Valdes', 'South Atlantic, Patagonia');
+('Peninsula Valdes', 'South Atlantic, Patagonia')
+ON DUPLICATE KEY UPDATE
+    region = VALUES(region);
 
 -- whales
-CREATE TABLE whales (
+CREATE TABLE IF NOT EXISTS whales (
     whale_id VARCHAR(20) PRIMARY KEY,
     whale_name VARCHAR(50) NOT NULL,
     species_name VARCHAR(100) NOT NULL,
@@ -73,10 +73,14 @@ VALUES
 ('SEAMAP-S308', 'Vesper', 'Sperm whale (Physeter macrocephalus)', 'Faial Island'),
 ('GREMM-DL144', 'Blanche', 'Beluga whale (Delphinapterus leucas)', 'Tadoussac'),
 ('GIB-OO019', 'Matriarch', 'Orca / Killer whale (Orcinus orca)', 'Tarifa'),
-('SRW-PV774', 'Penelope', 'Southern right whale', 'Peninsula Valdes');
+('SRW-PV774', 'Penelope', 'Southern right whale', 'Peninsula Valdes')
+ON DUPLICATE KEY UPDATE
+    whale_name = VALUES(whale_name),
+    species_name = VALUES(species_name),
+    last_location = VALUES(last_location);
 
 -- sightings
-CREATE TABLE sightings (
+CREATE TABLE IF NOT EXISTS sightings (
     sighting_id INT PRIMARY KEY AUTO_INCREMENT,
     sighting_date DATE NOT NULL,
     whale_id VARCHAR(20) NOT NULL,
@@ -91,17 +95,26 @@ CREATE TABLE sightings (
 
 INSERT INTO sightings
 (sighting_date, whale_id, location)
-VALUES
-('2026-09-14', 'NARW-4191', 'Gulf of St. Lawrence'),
-('2026-04-22', 'NARW-5299', 'Cape Cod Bay'),
-('2026-10-08', 'NAHWC-1084', 'Stellwagen Bank'),
-('2026-03-30', 'BMD-0002', 'South Shore Bermuda'),
-('2026-08-19', 'NEFSC-B0412', 'Emerald Basin'),
-('2026-09-27', 'CCS-F0921', 'Bay of Fundy'),
-('2026-07-11', 'SEAMAP-S308', 'Faial Island'),
-('2026-10-19', 'GREMM-DL144', 'Tadoussac'),
-('2026-08-03', 'GIB-OO019', 'Tarifa'),
-('2026-10-25', 'SRW-PV774', 'Peninsula Valdes');
+SELECT sample.sighting_date, sample.whale_id, sample.location
+FROM (
+    SELECT DATE('2026-09-14') AS sighting_date, 'NARW-4191' AS whale_id, 'Gulf of St. Lawrence' AS location
+    UNION ALL SELECT '2026-04-22', 'NARW-5299', 'Cape Cod Bay'
+    UNION ALL SELECT '2026-10-08', 'NAHWC-1084', 'Stellwagen Bank'
+    UNION ALL SELECT '2026-03-30', 'BMD-0002', 'South Shore Bermuda'
+    UNION ALL SELECT '2026-08-19', 'NEFSC-B0412', 'Emerald Basin'
+    UNION ALL SELECT '2026-09-27', 'CCS-F0921', 'Bay of Fundy'
+    UNION ALL SELECT '2026-07-11', 'SEAMAP-S308', 'Faial Island'
+    UNION ALL SELECT '2026-10-19', 'GREMM-DL144', 'Tadoussac'
+    UNION ALL SELECT '2026-08-03', 'GIB-OO019', 'Tarifa'
+    UNION ALL SELECT '2026-10-25', 'SRW-PV774', 'Peninsula Valdes'
+) AS sample
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM sightings existing
+    WHERE existing.sighting_date = sample.sighting_date
+      AND existing.whale_id = sample.whale_id
+      AND existing.location = sample.location
+);
 
 SELECT * FROM species_name;
 SELECT * FROM locations;
