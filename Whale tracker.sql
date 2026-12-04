@@ -1,3 +1,4 @@
+
 CREATE DATABASE IF NOT EXISTS whale_tracker;
 USE whale_tracker;
 
@@ -10,7 +11,7 @@ DROP TABLE IF EXISTS species_name;
 -- species
 CREATE TABLE species_name (
     species_name VARCHAR(100) PRIMARY KEY,
-    threat_level VARCHAR(50)
+    threat_level VARCHAR(50) NOT NULL
 );
 
 INSERT INTO species_name (species_name, threat_level)
@@ -30,7 +31,7 @@ VALUES
 -- locations
 CREATE TABLE locations (
     location VARCHAR(50) PRIMARY KEY,
-    region VARCHAR(100)
+    region VARCHAR(100) NOT NULL
 );
 
 INSERT INTO locations (location, region)
@@ -49,7 +50,7 @@ VALUES
 -- whales
 CREATE TABLE whales (
     whale_id VARCHAR(20) PRIMARY KEY,
-    whale_name VARCHAR(50),
+    whale_name VARCHAR(50) NOT NULL,
     species_name VARCHAR(100) NOT NULL,
     last_location VARCHAR(50),
 
@@ -77,9 +78,9 @@ VALUES
 -- sightings
 CREATE TABLE sightings (
     sighting_id INT PRIMARY KEY AUTO_INCREMENT,
-    sighting_date DATE,
-    whale_id VARCHAR(20),
-    location VARCHAR(50),
+    sighting_date DATE NOT NULL,
+    whale_id VARCHAR(20) NOT NULL,
+    location VARCHAR(50) NOT NULL,
 
     FOREIGN KEY (whale_id)
         REFERENCES whales(whale_id),
@@ -107,3 +108,44 @@ SELECT * FROM locations;
 SELECT * FROM whales;
 SELECT * FROM sightings;
 SHOW TABLES;
+
+-- connected whale tracking
+SELECT
+    w.whale_id AS `Whale ID`,
+    w.whale_name AS `Whale Name`,
+    s.species_name AS `Species`,
+    l.location AS `Last Location`,
+    l.region AS `Region`,
+    COUNT(si.sighting_id) AS `Total Sightings`
+FROM whales w
+JOIN species_name s
+    ON w.species_name = s.species_name
+JOIN locations l
+    ON w.last_location = l.location
+LEFT JOIN sightings si
+    ON w.whale_id = si.whale_id
+GROUP BY
+    w.whale_id,
+    w.whale_name,
+    s.species_name,
+    l.location,
+    l.region
+ORDER BY w.whale_name;
+
+-- recent sightings
+SELECT
+    si.sighting_date AS `Date`,
+    w.whale_id AS `Whale ID`,
+    w.whale_name AS `Whale Name`,
+    s.species_name AS `Species`,
+    l.location AS `Location`,
+    l.region AS `Region`
+FROM sightings si
+JOIN whales w
+    ON si.whale_id = w.whale_id
+JOIN species_name s
+    ON w.species_name = s.species_name
+JOIN locations l
+    ON si.location = l.location
+ORDER BY si.sighting_date DESC
+LIMIT 10;
