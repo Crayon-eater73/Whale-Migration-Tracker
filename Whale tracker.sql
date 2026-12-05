@@ -1,4 +1,3 @@
-
 CREATE DATABASE IF NOT EXISTS whale_tracker;
 USE whale_tracker;
 
